@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VOR Abfahrten – Potzneusiedl Untere Hauptstraße (Direkt-Test)</title>
+  <style>
+    html, body { margin:0; width:100%; height:100%; background:#fff; font-family:Arial,sans-serif; overflow:hidden; }
+    #board { width:100%; height:100%; border:0; display:block; }
+    #fallback { position:fixed; right:10px; bottom:10px; z-index:2; background:#fff; border:1px solid #ccc; padding:6px 10px; border-radius:7px; font-size:12px; opacity:.8; }
+    #fallback a { color:#145284; }
+  </style>
+</head>
+<body>
+  <iframe id="board" title="VOR Abfahrtsanzeige Potzneusiedl Untere Hauptstraße" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen" loading="eager"></iframe>
+  <div id="fallback"><a id="direct" target="_blank" rel="noopener noreferrer">Direkte VOR-Auskunft öffnen</a></div>
+  <script>
+    const vorURL = 'https://anachb.vor.at/#/explore/nearby-stations/station-board?boardType=DEP&stationId=A%3D1@O%3DPotzneusiedl%20Untere%20Hauptstra%C3%9Fe@X%3D16949682@Y%3D48044485@U%3D81@L%3D410456700@i%3DA%C3%97at:41:4567@&zoom=16&lng=16.94968199999994&lat=48.04448500000001';
+    document.querySelector('#board').src = vorURL;
+    document.querySelector('#direct').href = vorURL;
+    // Keine automatische Seitenneuladung im Test: die VOR-Seite muss selbst ihre Daten aktualisieren.
+  </script>
+</body>
+</html>
