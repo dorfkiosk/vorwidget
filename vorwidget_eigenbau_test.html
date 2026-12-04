@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dorfkiosk | Busabfahrten Potzneusiedl</title>
+<style>
+:root{color-scheme:light;--green:#247245;--dark:#173428;--muted:#607368;--line:#e4ede7;--bg:#f4f8f5}*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#fff;font-family:Arial,Helvetica,sans-serif;color:var(--dark)}
+main{max-width:1600px;margin:auto;padding:20px 28px}.head{display:flex;align-items:center;justify-content:space-between;gap:15px;padding-bottom:15px;border-bottom:3px solid var(--green)}
+h1{font-size:clamp(28px,4vw,48px);margin:0}.station{font-size:clamp(17px,2.4vw,25px);padding-top:7px}.clock{font-size:clamp(22px,3vw,34px);font-weight:bold;white-space:nowrap}.date{font-size:15px;color:var(--muted);text-align:right}
+.status{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--muted);margin:16px 0}.dot{width:11px;height:11px;background:#d3a135;border-radius:50%;flex:none}.dot.good{background:#21834e}.dot.bad{background:#b64040}
+.header,.departure{display:grid;grid-template-columns:16% 1fr 21% 15%;gap:12px;align-items:center;padding:15px 20px}.header{background:#e8f2eb;border-radius:10px;font-size:clamp(15px,2vw,20px);color:var(--muted);font-weight:bold}.departure{min-height:84px;border-bottom:2px solid var(--line);font-size:clamp(18px,2.6vw,30px)}.line{display:inline-block;background:var(--green);color:white;border-radius:12px;padding:8px 13px;font-weight:bold;width:max-content}.dest{font-weight:bold}.time{font-size:clamp(22px,3vw,38px);font-weight:bold;font-variant-numeric:tabular-nums}.mins{color:var(--green);font-weight:bold;font-variant-numeric:tabular-nums}.empty{padding:42px 12px;font-size:clamp(19px,2.5vw,28px);text-align:center}.hint{font-size:15px;color:var(--muted);line-height:1.6;margin-top:18px}.hint a{color:var(--green)}
+@media(max-width:600px){main{padding:12px}.header,.departure{grid-template-columns:19% 1fr 22% 17%;gap:5px;padding:13px 6px}.departure{min-height:70px}.line{padding:6px;border-radius:8px}.station{font-size:16px}.date{font-size:11px}.status{font-size:13px}.hint{font-size:12px}}
+</style></head><body><main>
+<div class="head"><div><h1>🚌 Busabfahrten</h1><div class="station">Potzneusiedl · Untere Hauptstraße</div></div><div><div id="clock" class="clock">--:--</div><div id="date" class="date"></div></div></div>
+<div class="status"><span id="dot" class="dot"></span><span id="status">Verbindung zum Fahrplan wird geprüft …</span></div>
+<div class="header"><div>Linie</div><div>Richtung</div><div>Abfahrt</div><div>In</div></div>
+<div id="board"><div class="empty">Abfahrten werden geladen …</div></div>
+<div class="hint">Datenquelle: ÖBB-Fahrplanauskunft über transport.rest (unabhängiger Dienst; nicht offizielles VOR-Widget). Bei Störung: <a id="official" target="_blank" rel="noopener noreferrer">offizielle VOR-Abfahrten öffnen</a>. Automatische Datenaktualisierung alle 60 Sekunden.</div>
+</main><script>
+'use strict';
+const STATION_NAME='Potzneusiedl Untere Hauptstraße';
+const STATION_ID_OLD='410456700'; // alte VOR-Kennung, nicht automatisch mit ÖBB-API kompatibel
+const VOR_URL='https://anachb.vor.at/#/explore/nearby-stations/station-board?boardType=DEP&stationId='+encodeURIComponent('A=1@O=Potzneusiedl Untere Hauptstraße@X=16949682@Y=48044485@U=81@L=410456700@i=A×at:41:4567@')+'&zoom=16&lng=16.949682&lat=48.044485';
+document.getElementById('official').href=VOR_URL;
+const $=id=>document.getElementById(id);
+const dtf=new Intl.DateTimeFormat('de-AT',{timeZone:'Europe/Vienna',hour:'2-digit',minute:'2-digit'});
+const datef=new Intl.DateTimeFormat('de-AT',{timeZone:'Europe/Vienna',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+function clock(){const d=new Date();$('clock').textContent=dtf.format(d);$('date').textContent=datef.format(d)}clock();setInterval(clock,10000);
+function status(s,bad=false){$('status').textContent=s;$('dot').className='dot '+(bad?'bad':'good')}
+function showMessage(msg){$('board').replaceChildren();const p=document.createElement('div');p.className='empty';p.textContent=msg;$('board').append(p)}
+async function getJSON(url){const c=new AbortController();const t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+const ROOTS=['https://v6.oebb.transport.rest','https://v6.oebb.transport.rest/api'];
+async function request(path){let last;for(const root of ROOTS){try{return await getJSON(root+path)}catch(e){last=e}}throw last||Error('Keine API erreichbar')}
+function norm(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ß/g,'ss')}
+function candidate(items){return items.filter(x=>x&&x.id&&x.name&&/potzneusiedl/i.test(x.name)).sort((a,b)=>{const aName=norm(a.name),bName=norm(b.name);const score=n=>Number(n.includes('untere hauptstrasse'))*100+Number(n.includes('potzneusiedl'))*10;return score(bName)-score(aName)})[0]}
+let stopId=null, lastBoard=[];
+async function resolveStop(){const qs=['Potzneusiedl Untere Hauptstraße','Potzneusiedl'];for(const q of qs){const p='/locations?query='+encodeURIComponent(q)+'&results=15&stops=true&addresses=false&poi=false';const res=await request(p);const list=Array.isArray(res)?res:(res.locations||res.stops||[]);const best=candidate(list);if(best&&norm(best.name).includes('untere hauptstrasse'))return best.id}throw Error('Haltestelle in ÖBB-Daten nicht eindeutig gefunden')}
+function parseList(json){return Array.isArray(json)?json:(json.departures||json.results||json.journeys||[])}
+function validDate(v){const d=new Date(v);return Number.isNaN(d.getTime())?null:d}
+function depDate(x){return validDate(x.when||x.plannedWhen||x.departure?.when||x.departure?.plannedWhen||x.date)}
+function render(){const now=Date.now();const upcoming=lastBoard.map(x=>({x,d:depDate(x)})).filter(({d})=>d&&d.getTime()>=now-60000).sort((a,b)=>a.d-b.d).slice(0,8);
+if(!upcoming.length){showMessage('Aktuell keine weiteren Abfahrten in den nächsten Stunden gemeldet.');return}
+$('board').replaceChildren();for(const {x,d} of upcoming){const row=document.createElement('div');row.className='departure';const line=document.createElement('div');const pill=document.createElement('span');pill.className='line';pill.textContent=x.line?.name||x.line?.fahrtNr||x.line?.productName||'Bus';line.append(pill);const dest=document.createElement('div');dest.className='dest';dest.textContent=x.direction||x.destination?.name||'Richtung unbekannt';const tm=document.createElement('div');tm.className='time';tm.textContent=dtf.format(d);const mins=document.createElement('div');mins.className='mins';const diff=Math.max(0,Math.ceil((d.getTime()-now)/60000));mins.textContent=diff===0?'jetzt':diff+' Min.';row.append(line,dest,tm,mins);$('board').append(row)}}
+let running=false;
+async function load(){if(running)return;running=true;try{status('Abfahrtsdaten werden aktualisiert …');if(!stopId)stopId=await resolveStop();const qs='/stops/'+encodeURIComponent(stopId)+'/departures?duration=240&results=30&remarks=false';const data=await request(qs);const result=parseList(data);if(!Array.isArray(result))throw Error('Unbekanntes Antwortformat');lastBoard=result;render();status('Fahrplandaten abgerufen · Stand '+dtf.format(new Date()))}catch(err){console.error('Fahrplanfehler:',err);lastBoard=[];showMessage('Abfahrtsdaten derzeit nicht verfügbar. Bitte offizielle VOR-Auskunft öffnen.');status('Keine Datenverbindung: '+err.message,true)}finally{running=false}}
+load();setInterval(load,60000);setInterval(()=>{if(lastBoard.length)render()},15000);
+</script></body></html>
