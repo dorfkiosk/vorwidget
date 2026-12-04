@@ -2,7 +2,12 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Busabfahrten Potzneusiedl</title>
+  <!-- Neues offizielles VOR-Widget -->
+  <link rel="stylesheet" href="https://anachb.vor.at/webcomponent/widgets/styles.css">
+  <script type="module" src="https://anachb.vor.at/webcomponent/widgets/polyfills.js" defer></script>
+  <script type="module" src="https://anachb.vor.at/webcomponent/widgets/main.js" defer></script>
   <style>
     html, body {
       margin: 0;
@@ -13,29 +18,34 @@
       background: white;
       font-family: Arial, sans-serif;
     }
-
-    /* Widget nutzt gesamte Fläche, kleinere Schriftgröße */
     #widget-container {
       width: 100%;
       height: 100%;
-      font-size: 24px;      /* kleinere, schärfere Schrift */
-      line-height: 1.25;    /* optimaler Zeilenabstand */
+      font-size: 24px;
+      line-height: 1.25;
+    }
+    next-gen-combined-widget {
+      display: block;
+      width: 100%;
+      height: 100%;
     }
   </style>
 </head>
-
 <body>
-  <!-- VOR Widget Script -->
-  <script type="text/javascript"
-    src="https://anachb.vor.at/webapp/staticfiles/hafas-widget-core.1.0.0.js?L=vs_anachb&"></script>
-
-  <!-- Widget Container -->
-  <div id="widget-container"
-       data-hfs-widget="true"
-       data-hfs-widget-sq="true"
-       data-hfs-widget-sq-locationname="Potzneusiedl Untere Hauptstraße"
-       data-hfs-widget-sq-location="A=1@O=Potzneusiedl Untere Hauptstraße@X=16949682@Y=48044485@U=81@L=410456700@p=1765272033@i=A×at:41:4567@">
+  <div id="widget-container">
+    <next-gen-combined-widget
+      action-destination-root-url="https://anachb.vor.at/"
+      data-tenant="default"
+      deploy-root-url="https://anachb.vor.at/webcomponent/widgets/"
+      lang="de"
+      integration="monitor"
+      departures="true"
+      location="Potzneusiedl Untere Hauptstraße"
+      request-time-option-dep="leave_now"
+      date-dep="20261120"
+      time-dep="12:45"
+      auto-search-dep="true"
+    ></next-gen-combined-widget>
   </div>
-
 </body>
 </html>
