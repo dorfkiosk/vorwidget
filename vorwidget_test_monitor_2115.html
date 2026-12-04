@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VOR Abfahrtsmonitor – Potzneusiedl Test</title>
+  <link rel="stylesheet" href="https://anachb.vor.at/webcomponent/widgets/styles.css">
+  <script type="module" src="https://anachb.vor.at/webcomponent/widgets/polyfills.js" defer></script>
+  <script type="module" src="https://anachb.vor.at/webcomponent/widgets/main.js" defer></script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; min-height: 100%; background: #fff; font-family: Arial, sans-serif; }
+    #widget-container { width: 100%; min-height: 100vh; box-sizing: border-box; }
+    next-gen-combined-widget { display: block; width: 100%; }
+  </style>
+</head>
+<body>
+  <main id="widget-container">
+    <next-gen-combined-widget
+      action-destination-root-url="https://anachb.vor.at/"
+      data-tenant="default"
+      deploy-root-url="https://anachb.vor.at/webcomponent/widgets/"
+      lang="de"
+      integration="monitor"
+      departures="true"
+      location="Potzneusiedl Untere Hauptstraße"
+      request-time-option-dep="leave_now"
+      date-dep="20261204"
+      time-dep="21:15"
+      auto-search-dep="true"></next-gen-combined-widget>
+  </main>
+</body>
+</html>
